@@ -836,7 +836,7 @@ class VisaCalScraper extends BaseScraperWithBrowser<ScraperSpecificCredentials> 
     Authorization: string,
     xSiteId: string,
   ): Promise<TransactionsAccount> {
-    debug('fetch frames (misgarot) for card %s', card.cardUniqueId);
+    debug('fetch frames (misgarot) for card %s', card.last4Digits);
     let frames: FramesResponse = {};
     try {
       frames = await fetchCalApi<FramesResponse>(
@@ -846,10 +846,15 @@ class VisaCalScraper extends BaseScraperWithBrowser<ScraperSpecificCredentials> 
         { Authorization, 'X-Site-Id': xSiteId },
       );
     } catch (e) {
-      debug('failed to fetch frames for card %s: %s', card.cardUniqueId, (e as Error)?.message);
+      debug('failed to fetch frames for card %s: %s', card.last4Digits, (e as Error)?.message);
     }
 
-    debug('frames response for card %s: %O', card.cardUniqueId, frames);
+    debug(
+      'frames response for card %s: bank-issued group %s, cal-issued group %s',
+      card.last4Digits,
+      frames.result?.bankIssuedCards ? 'present' : 'missing',
+      frames.result?.calIssuedCards ? 'present' : 'missing',
+    );
 
     // Look for card-level frame in both calIssuedCards and bankIssuedCards
     const bankIssuedFrame = frames.result?.bankIssuedCards?.cardLevelFrames?.find(
@@ -882,8 +887,8 @@ class VisaCalScraper extends BaseScraperWithBrowser<ScraperSpecificCredentials> 
       accountGroup = frames.result.calIssuedCards;
     }
 
-    debug('searching for frame for card %s, found: %O', card.cardUniqueId, frame);
-    debug('card type for card %s: %s', card.cardUniqueId, cardType);
+    debug('searching for frame for card %s, found: %s', card.last4Digits, !!frame);
+    debug('card type for card %s: %s', card.last4Digits, cardType);
 
     const balanceDate: string | null | undefined = frame?.nextDebitDate ?? accountGroup?.nextTotalDebitDateForAccount;
 
@@ -891,7 +896,7 @@ class VisaCalScraper extends BaseScraperWithBrowser<ScraperSpecificCredentials> 
     const months = finalMonthToFetchMoment.diff(startMoment, 'months');
     const allMonthsData: CardTransactionDetails[] = [];
 
-    debug(`fetch pending transactions for card ${card.cardUniqueId}`);
+    debug(`fetch pending transactions for card ${card.last4Digits}`);
     let pendingData: any = null;
     try {
       pendingData = await fetchCalApi<any>(
@@ -904,7 +909,7 @@ class VisaCalScraper extends BaseScraperWithBrowser<ScraperSpecificCredentials> 
       debug('failed to fetch pending transactions for card %s: %s', card.last4Digits, (e as Error)?.message);
     }
 
-    debug(`fetch completed transactions for card ${card.cardUniqueId}`);
+    debug(`fetch completed transactions for card ${card.last4Digits}`);
     for (let i = 0; i <= months; i++) {
       const month = finalMonthToFetchMoment.clone().subtract(i, 'months');
       const monthData = await fetchCalApi<any>(
@@ -976,7 +981,11 @@ class VisaCalScraper extends BaseScraperWithBrowser<ScraperSpecificCredentials> 
 
     debug('return the scraped accounts');
 
-    debug(JSON.stringify(accounts, null, 2));
+    debug(
+      'returning %d accounts with %d transactions',
+      accounts.length,
+      accounts.reduce((sum, account) => sum + account.txns.length, 0),
+    );
     return {
       success: true,
       accounts,

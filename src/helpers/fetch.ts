@@ -20,6 +20,15 @@ function assertAutomationNotBlocked(status: number, responseText: string | null,
   }
 }
 
+// Describes a body that failed to parse as JSON without echoing it. The body and the request
+// (login payloads, auth headers) can hold credentials or account data, and these messages
+// reach the caller as `errorMessage`, which is commonly logged or forwarded.
+function describeUnparsableResponse(responseText: string | null) {
+  const text = responseText ?? '';
+  const kind = text.trimStart().startsWith('<') ? 'an HTML' : 'a non-JSON';
+  return `${kind} response (${text.length} characters)`;
+}
+
 export async function fetchGet<TResult>(url: string, extraHeaders: Record<string, any>): Promise<TResult> {
   let headers = getJsonHeaders();
   if (extraHeaders) {
@@ -127,10 +136,10 @@ export async function fetchGetWithinPage<TResult>(
   if (result !== null) {
     try {
       return JSON.parse(result);
-    } catch (e) {
+    } catch {
       if (!ignoreErrors) {
         throw new Error(
-          `fetchGetWithinPage parse error: ${e instanceof Error ? `${e.message}\n${e.stack}` : String(e)}, url: ${url}, result: ${result}, status: ${status}`,
+          `fetchGetWithinPage parse error: received ${describeUnparsableResponse(result)}, url: ${url}, status: ${status}`,
         );
       }
     }
@@ -175,10 +184,10 @@ export async function fetchPostWithinPage<TResult>(
     if (resultText !== null) {
       return JSON.parse(resultText);
     }
-  } catch (e) {
+  } catch {
     if (!ignoreErrors) {
       throw new Error(
-        `fetchPostWithinPage parse error: ${e instanceof Error ? `${e.message}\n${e.stack}` : String(e)}, url: ${url}, result: ${resultText}, status: ${status}`,
+        `fetchPostWithinPage parse error: received ${describeUnparsableResponse(resultText)}, url: ${url}, status: ${status}`,
       );
     }
   }
