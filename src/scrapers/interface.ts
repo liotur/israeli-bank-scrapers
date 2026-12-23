@@ -37,6 +37,7 @@ export type ScraperCredentials =
 
 export type OptInFeatures =
   | 'max:websiteLoginFallback'
+  | 'beinleumi:assets'
   | 'isracard-amex:skipAdditionalTransactionInformation'
   | 'mizrahi:pendingIfNoIdentifier'
   | 'mizrahi:pendingIfHasGenericDescription'
