@@ -134,7 +134,10 @@ describe('Visa Cal quick login: code entry', () => {
   test('restarts the token request wait before each submit', async () => {
     const { page, frame } = createFakes(['wrong', 'accepted']);
     await createScraper(page, frame).enterQuickLoginCode(quick(async () => '123456'));
-    const timeouts = (page.waitForRequest as jest.Mock).mock.calls.map(c => (c[1] as { timeout: number }).timeout);
+    // Count only the token-endpoint waits; the API-request fallback from #1233 passes a predicate instead.
+    const timeouts = (page.waitForRequest as jest.Mock).mock.calls
+      .filter(c => typeof c[0] !== 'function')
+      .map(c => (c[1] as { timeout: number }).timeout);
     expect(timeouts).toEqual([30000, 30000]);
   });
 });
