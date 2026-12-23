@@ -22,6 +22,7 @@ export enum CompanyTypes {
   oneZero = 'oneZero',
   pagi = 'pagi',
   hvr = 'hvr',
+  excellence = 'excellence',
 }
 
 export const SCRAPERS = {
@@ -100,6 +101,10 @@ export const SCRAPERS = {
   [CompanyTypes.hvr]: {
     name: 'Hever',
     loginFields: ['id', PASSWORD_FIELD],
+  },
+  [CompanyTypes.excellence]: {
+    name: 'Excellence',
+    loginFields: ['username', PASSWORD_FIELD],
   },
 };
 
