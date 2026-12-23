@@ -180,7 +180,7 @@ describe('Discount loans fetching', () => {
       if (response instanceof Error) {
         spy.mockRejectedValueOnce(response);
       } else {
-        spy.mockResolvedValueOnce(response as never);
+        spy.mockResolvedValueOnce(response);
       }
     }
 

@@ -22,7 +22,7 @@ function releaseRequestSlot() {
 }
 
 function object(value: unknown): JsonObject | null {
-  return value && typeof value === 'object' && !Array.isArray(value) ? (value as JsonObject) : null;
+  return value && typeof value === 'object' && !Array.isArray(value) ? value : null;
 }
 function stringValue(value: unknown): string {
   return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? String(value) : '';

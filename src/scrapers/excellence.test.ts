@@ -3,7 +3,6 @@ import { CompanyTypes, SCRAPERS } from '../definitions';
 import { extendAsyncTimeout, getTestsConfig, maybeTestCompanyAPI } from '../tests/tests-utils';
 import { LoginResults } from './base-scraper-with-browser';
 import ExcellenceScraper, { detectOtpChallenge, mapBalancesToAccount } from './excellence';
-import { type ScraperOptions } from './interface';
 
 const COMPANY_ID = 'excellence';
 const testsConfig = getTestsConfig();
@@ -217,7 +216,7 @@ describe('Excellence scraper', () => {
       return new ExcellenceScraper({
         companyId: CompanyTypes.excellence,
         startDate: new Date(),
-      } as unknown as ScraperOptions);
+      });
     }
 
     test('Success result matches /app URL pattern', () => {
