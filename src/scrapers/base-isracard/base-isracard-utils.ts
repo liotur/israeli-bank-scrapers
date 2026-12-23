@@ -1,5 +1,6 @@
 import moment from 'moment';
-import { SHEKEL_CURRENCY } from '../../constants';
+import { DOLLAR_CURRENCY, EURO_CURRENCY, SHEKEL_CURRENCY } from '../../constants';
+import { getDebug } from '../../helpers/debug';
 import { getRawTransaction } from '../../helpers/transactions';
 import {
   TransactionStatuses,
@@ -8,6 +9,11 @@ import {
   type TransactionInstallments,
 } from '../../transactions';
 import { type ScraperOptions } from '../interface';
+
+const debug = getDebug('isracard-group');
+
+/** `billingAmountCurrency` codes: cards can bill foreign purchases in dollars or euros. */
+const BILLING_CURRENCIES: Record<number, string> = { 0: SHEKEL_CURRENCY, 1: DOLLAR_CURRENCY, 2: EURO_CURRENCY };
 
 export const DATE_FORMAT = 'DD/MM/YYYY';
 export const BILLING_MONTH_FORMAT = 'MM/YYYY';
@@ -76,6 +82,8 @@ export interface ScrapedVoucher {
   originalAmount: number;
   originalCurrencyIso: string;
   billingAmount: number;
+  /** Currency code of billingAmount: 0 = ILS, 1 = USD, 2 = EUR. */
+  billingAmountCurrency?: number | string | null;
   moreInfo: string | null;
   seqVoucherNumber: string;
   currentInstallmentNum: number | null;
@@ -176,6 +184,14 @@ export function getVoucherInstallments(voucher: ScrapedVoucher): TransactionInst
   };
 }
 
+export function getBillingCurrency(voucher: ScrapedVoucher): string {
+  const code = voucher.billingAmountCurrency;
+  if (code === undefined || code === null || code === '') return SHEKEL_CURRENCY;
+  const currency = BILLING_CURRENCIES[Number(code)];
+  if (!currency) debug('unknown billing currency code %s, using ILS', code);
+  return currency ?? SHEKEL_CURRENCY;
+}
+
 export function convertVoucher(
   voucher: ScrapedVoucher,
   processedDateIso: string,
@@ -192,7 +208,7 @@ export function convertVoucher(
     originalAmount: -voucher.originalAmount,
     originalCurrency: voucher.originalCurrencyIso,
     chargedAmount: -voucher.billingAmount,
-    chargedCurrency: SHEKEL_CURRENCY,
+    chargedCurrency: getBillingCurrency(voucher),
     description: (voucher.businessName || '').trim(),
     memo: (voucher.moreInfo || '').trim(),
     category: voucher.transactionDescription?.trim() || undefined,

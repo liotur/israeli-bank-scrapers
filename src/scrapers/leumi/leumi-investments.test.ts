@@ -184,6 +184,8 @@ describe('assertStatementResponse', () => {
 });
 
 describe('fetchInvestmentAccounts', () => {
+  const optedIn = { optInFeatures: ['leumi:investments'] } as unknown as ScraperOptions;
+
   const page = {} as Page;
   const startDate = moment('2026-01-01');
   const config = { data: { user: { Portfolios: [{ PortfolioId: 'P1', PortfolioName: 'Main' }] } } };
@@ -211,13 +213,13 @@ describe('fetchInvestmentAccounts', () => {
   test('returns no accounts when portfolios cannot be listed', async () => {
     respondWith(new Error('config unavailable'));
 
-    await expect(fetchInvestmentAccounts(page, startDate, {} as ScraperOptions)).resolves.toEqual([]);
+    await expect(fetchInvestmentAccounts(page, startDate, optedIn)).resolves.toEqual([]);
   });
 
   test('returns the listed portfolio', async () => {
     respondWith(config, statement, orders);
 
-    const accounts = await fetchInvestmentAccounts(page, startDate, {} as ScraperOptions);
+    const accounts = await fetchInvestmentAccounts(page, startDate, optedIn);
 
     expect(accounts).toHaveLength(1);
     expect(accounts[0]).toMatchObject({ accountNumber: 'P1-investment', balance: 100 });
@@ -226,7 +228,7 @@ describe('fetchInvestmentAccounts', () => {
   test('fails when a listed portfolio statement comes back without data', async () => {
     respondWith(config, { error: 'Internal Server Error' });
 
-    await expect(fetchInvestmentAccounts(page, startDate, {} as ScraperOptions)).rejects.toThrow(
+    await expect(fetchInvestmentAccounts(page, startDate, optedIn)).rejects.toThrow(
       'unexpected statement response for portfolio P1',
     );
   });
@@ -234,6 +236,11 @@ describe('fetchInvestmentAccounts', () => {
   test('fails when the order history of a listed portfolio cannot be fetched', async () => {
     respondWith(config, statement, new Error('orders unavailable'));
 
-    await expect(fetchInvestmentAccounts(page, startDate, {} as ScraperOptions)).rejects.toThrow('orders unavailable');
+    await expect(fetchInvestmentAccounts(page, startDate, optedIn)).rejects.toThrow('orders unavailable');
+  });
+
+  test('asks for nothing without the leumi:investments opt-in', async () => {
+    await expect(fetchInvestmentAccounts(page, startDate, {} as ScraperOptions)).resolves.toEqual([]);
+    expect(mockFetchGet).not.toHaveBeenCalled();
   });
 });

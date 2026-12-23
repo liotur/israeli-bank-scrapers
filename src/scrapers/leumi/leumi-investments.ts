@@ -239,11 +239,16 @@ async function fetchPortfolioAccount(
   };
 }
 
+/** Investment portfolios as extra accounts, only with the leumi:investments opt-in. */
 export async function fetchInvestmentAccounts(
   page: Page,
   startDate: Moment,
   options: ScraperOptions,
 ): Promise<TransactionsAccount[]> {
+  if (!options.optInFeatures?.includes('leumi:investments')) {
+    return [];
+  }
+
   debug('========== FETCHING INVESTMENT ACCOUNTS ==========');
 
   // A customer without the investments service may not get a usable config response,

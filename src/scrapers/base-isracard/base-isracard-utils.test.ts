@@ -199,6 +199,17 @@ describe('convertVoucher', () => {
   };
   const processedDateIso = moment('15/09/2026', 'DD/MM/YYYY').toISOString();
 
+  test.each([
+    [0, 'ILS'],
+    [1, 'USD'],
+    [2, 'EUR'],
+    ['1', 'USD'],
+    [undefined, 'ILS'],
+    [null, 'ILS'],
+  ])('labels the charge with the currency it is billed in (code %s)', (billingAmountCurrency, expected) => {
+    expect(convertVoucher({ ...voucher, billingAmountCurrency }, processedDateIso).chargedCurrency).toBe(expected);
+  });
+
   test('negates the amount, and is always completed', () => {
     const transaction = convertVoucher(voucher, processedDateIso);
 

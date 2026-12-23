@@ -246,6 +246,10 @@ Opt in features are usually used for breaking changes that are not enabled by de
 
 See the [OptInFeatures](https://github.com/eshaham/israeli-bank-scrapers/blob/master/src/scrapers/interface.ts#:~:text=export-,type%20OptInFeatures) interface for available features.
 
+#### Leumi investments
+
+Set `optInFeatures: ['leumi:investments']` to include Leumi investment portfolios as extra accounts. Without it they are not requested.
+
 #### Max website login fallback
 
 Set `optInFeatures: ['max:websiteLoginFallback']` to try the Max website once if the API sign-in request returns HTTP 400. This may submit your credentials a second time. Invalid-password results, failed sign-out requests and other HTTP errors do not trigger the fallback. The default remains API-only.
