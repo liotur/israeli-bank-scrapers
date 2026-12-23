@@ -1,9 +1,52 @@
+import crypto from 'crypto';
 import https from 'https';
 import { type Page } from 'puppeteer';
+import type tls from 'tls';
 import { SECOND, TimeoutError } from './waiting';
 
 const JSON_CONTENT_TYPE = 'application/json';
 const MTLS_INACTIVITY_TIMEOUT = 30 * SECOND;
+
+/**
+ * Android Conscrypt (BoringSSL) TLS configuration.
+ * Cloudflare WAF in front of mTLS-protected mobile bank endpoints (e.g. OneZero)
+ * validates both the client certificate and the JA4 TLS fingerprint
+ * (t13d1513h1_8daaf6152771_eca864cca44a).
+ */
+const ANDROID_CONSCRYPT_CIPHERS = [
+  '@SECLEVEL=0',
+  'TLS_AES_128_GCM_SHA256',
+  'TLS_AES_256_GCM_SHA384',
+  'TLS_CHACHA20_POLY1305_SHA256',
+  'ECDHE-ECDSA-AES128-GCM-SHA256',
+  'ECDHE-ECDSA-AES256-GCM-SHA384',
+  'ECDHE-ECDSA-CHACHA20-POLY1305',
+  'ECDHE-RSA-AES128-GCM-SHA256',
+  'ECDHE-RSA-AES256-GCM-SHA384',
+  'ECDHE-RSA-CHACHA20-POLY1305',
+  'ECDHE-RSA-AES128-SHA',
+  'ECDHE-RSA-AES256-SHA',
+  'AES128-GCM-SHA256',
+  'AES256-GCM-SHA384',
+  'AES128-SHA',
+  'AES256-SHA',
+].join(':');
+
+const ANDROID_CONSCRYPT_SIGALGS = [
+  'ecdsa_secp256r1_sha256',
+  'rsa_pss_rsae_sha256',
+  'rsa_pkcs1_sha256',
+  'ecdsa_secp384r1_sha384',
+  'rsa_pss_rsae_sha384',
+  'rsa_pkcs1_sha384',
+  'rsa_pss_rsae_sha512',
+  'rsa_pkcs1_sha512',
+  'rsa_pkcs1_sha1',
+].join(':');
+
+const SSL_OP_TLSEXT_PADDING = 0x10;
+const ANDROID_CONSCRYPT_SECURE_OPTIONS =
+  SSL_OP_TLSEXT_PADDING | (crypto.constants.SSL_OP_NO_ENCRYPT_THEN_MAC || 0x80000);
 
 function getJsonHeaders() {
   return {
@@ -56,17 +99,26 @@ export interface ClientCertificate {
 }
 
 function fetchPostWithMtls(url: string, headers: Record<string, string>, body: string, clientCert: ClientCertificate) {
+  const options: https.RequestOptions & tls.ConnectionOptions & { requestOCSP?: boolean } = {
+    method: 'POST',
+    headers: { ...headers, 'Content-Length': Buffer.byteLength(body) },
+    ciphers: ANDROID_CONSCRYPT_CIPHERS,
+    sigalgs: ANDROID_CONSCRYPT_SIGALGS,
+    ecdhCurve: 'X25519:P-256:P-384',
+    minVersion: 'TLSv1.2',
+    maxVersion: 'TLSv1.3',
+    ALPNProtocols: ['http/1.1'],
+    requestOCSP: true,
+    secureOptions: ANDROID_CONSCRYPT_SECURE_OPTIONS,
+    ...clientCert,
+  };
   return new Promise<{ status: number; text: string }>((resolve, reject) => {
-    const request = https.request(
-      url,
-      { method: 'POST', headers: { ...headers, 'Content-Length': Buffer.byteLength(body) }, ...clientCert },
-      response => {
-        const chunks: Buffer[] = [];
-        response.on('data', chunk => chunks.push(chunk));
-        response.on('error', reject);
-        response.on('end', () => resolve({ status: response.statusCode ?? 0, text: Buffer.concat(chunks).toString() }));
-      },
-    );
+    const request = https.request(url, options, response => {
+      const chunks: Buffer[] = [];
+      response.on('data', chunk => chunks.push(chunk));
+      response.on('error', reject);
+      response.on('end', () => resolve({ status: response.statusCode ?? 0, text: Buffer.concat(chunks).toString() }));
+    });
     request.on('error', reject);
     request.setTimeout(MTLS_INACTIVITY_TIMEOUT, () => {
       request.destroy(new TimeoutError(`request to ${url} timed out after ${MTLS_INACTIVITY_TIMEOUT}ms of inactivity`));

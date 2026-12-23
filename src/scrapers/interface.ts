@@ -23,9 +23,6 @@ export type ScraperCredentials =
       | {
           otpLongTermToken: string;
         }
-      | {
-          idToken: string;
-        }
     ))
   | ({ phoneNumber: string; password: string } & (
       | {
@@ -260,6 +257,7 @@ export interface ScraperScrapingResult {
   errorMessage?: string; // only on success=false
   loans?: BankLoan[];
   loansError?: string;
+  persistentOtpToken?: string; // reusable login token from login(), when the scraper has one
 }
 
 export interface Scraper<TCredentials extends ScraperCredentials> {
