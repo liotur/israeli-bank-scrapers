@@ -2,6 +2,8 @@ import moment from 'moment';
 import {
   convertApprovedTransaction,
   convertVoucher,
+  describeApiError,
+  fetchWithRetry,
   getCardBalance,
   getCardBalanceDate,
   getCardFrame,
@@ -258,5 +260,29 @@ describe('convertVoucher', () => {
 
     expect(withRaw.rawTransaction).toBeDefined();
     expect(withoutRaw.rawTransaction).toBeUndefined();
+  });
+});
+
+describe('fetchWithRetry', () => {
+  const refused = { isSuccess: false, data: null, errorCode: '7', errorDescription: '' };
+  const good = { isSuccess: true, data: {}, errorCode: '', errorDescription: null };
+
+  test('asks again after a refused answer', async () => {
+    const send = jest.fn().mockResolvedValueOnce(refused).mockResolvedValueOnce(null).mockResolvedValueOnce(good);
+    await expect(fetchWithRetry(send, [0, 0])).resolves.toBe(good);
+    expect(send).toHaveBeenCalledTimes(3);
+  });
+
+  test('gives up with the last answer, whose error names the code', async () => {
+    const send = jest.fn().mockResolvedValue(refused);
+    await expect(fetchWithRetry(send, [0, 0])).resolves.toBe(refused);
+    expect(send).toHaveBeenCalledTimes(3);
+    expect(describeApiError(refused)).toBe('no description (error code 7)');
+  });
+
+  test('does not retry when the site blocks automation', async () => {
+    const send = jest.fn().mockRejectedValue(new Error('Automation detected'));
+    await expect(fetchWithRetry(send, [0, 0])).rejects.toThrow('Automation detected');
+    expect(send).toHaveBeenCalledTimes(1);
   });
 });

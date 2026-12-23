@@ -16,6 +16,8 @@ import {
   convertApprovedTransaction,
   convertVoucher,
   DATE_FORMAT,
+  describeApiError,
+  fetchWithRetry,
   getCardBalance,
   getCardBalanceDate,
   getCardFrame,
@@ -50,7 +52,7 @@ async function fetchGroupCards(page: Page, cardListUrl: string, loginCompanyCode
   );
 
   if (!response || !response.isSuccess || !response.data) {
-    throw new Error(`failed to fetch card list: ${response?.errorDescription ?? 'unknown error'}`);
+    throw new Error(`failed to fetch card list: ${describeApiError(response)}`);
   }
 
   return response.data.cardsList.filter(
@@ -70,27 +72,29 @@ async function fetchEffectiveBillingDate(
   debug(`fetching effective billing date for card ${card.cardSuffix}, ${billingDate}`);
   await randomDelay(RATE_LIMIT.SLEEP_BETWEEN, RATE_LIMIT.SLEEP_BETWEEN + 500);
 
-  const response = await fetchPostWithinPage<ScrapedMonthlyBillingResponse>(
-    page,
-    monthlyBillingUrl,
-    {
-      cards: [
-        {
-          cardStatus: Number(card.cardStatus),
-          cardSuffix: card.cardSuffix,
-          companyCode: transactionsCompanyCode,
-          serviceType: Number(card.serviceType),
-          isPartner: card.isPartner,
-        },
-      ],
-      billingDate,
-    },
-    JSON_HEADERS,
+  const response = await fetchWithRetry(() =>
+    fetchPostWithinPage<ScrapedMonthlyBillingResponse>(
+      page,
+      monthlyBillingUrl,
+      {
+        cards: [
+          {
+            cardStatus: Number(card.cardStatus),
+            cardSuffix: card.cardSuffix,
+            companyCode: transactionsCompanyCode,
+            serviceType: Number(card.serviceType),
+            isPartner: card.isPartner,
+          },
+        ],
+        billingDate,
+      },
+      JSON_HEADERS,
+    ),
   );
 
   if (!response || !response.isSuccess || !response.data) {
     throw new Error(
-      `failed to fetch monthly billing date for card ${card.cardSuffix}, ${billingDate}: ${response?.errorDescription ?? 'unknown error'}`,
+      `failed to fetch monthly billing date for card ${card.cardSuffix}, ${billingDate}: ${describeApiError(response)}`,
     );
   }
 
@@ -113,23 +117,25 @@ async function fetchMonthTransactions(
   debug(`fetching transactions for card ${card.cardSuffix}, ${billingMonth} (isNextBillingDate=${isNextBillingDate})`);
   await randomDelay(RATE_LIMIT.SLEEP_BETWEEN, RATE_LIMIT.SLEEP_BETWEEN + 500);
 
-  const response = await fetchPostWithinPage<ScrapedTransactionsResponse>(
-    page,
-    transactionsUrl,
-    {
-      card4Number: card.cardSuffix,
-      isNextBillingDate,
-      cardStatus: Number(card.cardStatus),
-      billingMonth,
-      companyCode: transactionsCompanyCode,
-      isPartner: card.isPartner,
-    },
-    JSON_HEADERS,
+  const response = await fetchWithRetry(() =>
+    fetchPostWithinPage<ScrapedTransactionsResponse>(
+      page,
+      transactionsUrl,
+      {
+        card4Number: card.cardSuffix,
+        isNextBillingDate,
+        cardStatus: Number(card.cardStatus),
+        billingMonth,
+        companyCode: transactionsCompanyCode,
+        isPartner: card.isPartner,
+      },
+      JSON_HEADERS,
+    ),
   );
 
   if (!response || !response.isSuccess || !response.data) {
     throw new Error(
-      `failed to fetch transactions for card ${card.cardSuffix}, billing month ${billingMonth}: ${response?.errorDescription ?? 'unknown error'}`,
+      `failed to fetch transactions for card ${card.cardSuffix}, billing month ${billingMonth}: ${describeApiError(response)}`,
     );
   }
 

@@ -2,6 +2,7 @@ import moment from 'moment';
 import { DOLLAR_CURRENCY, EURO_CURRENCY, SHEKEL_CURRENCY } from '../../constants';
 import { getDebug } from '../../helpers/debug';
 import { getRawTransaction } from '../../helpers/transactions';
+import { sleep } from '../../helpers/waiting';
 import {
   TransactionStatuses,
   TransactionTypes,
@@ -221,4 +222,38 @@ export function convertVoucher(
   }
 
   return result;
+}
+
+interface ApiResponse {
+  isSuccess: boolean;
+  errorCode?: string | number | null;
+  errorDescription?: string | null;
+  data: unknown;
+}
+
+/** The error text of a refused request. The site often leaves the description empty. */
+export function describeApiError(response: ApiResponse | null): string {
+  if (!response) return 'empty response';
+  return `${response.errorDescription || 'no description'} (error code ${response.errorCode || 'none'})`;
+}
+
+const RETRY_DELAYS = [5000, 15000];
+
+/**
+ * The site now and then answers one month with `isSuccess: false` and no reason, in the middle of
+ * a working session. Such an answer is asked for again after a pause. Errors thrown by `send`, such
+ * as a detected-automation block, are not retried.
+ */
+export async function fetchWithRetry<T extends ApiResponse>(
+  send: () => Promise<T | null>,
+  delays: number[] = RETRY_DELAYS,
+): Promise<T | null> {
+  let response = await send();
+  for (const delay of delays) {
+    if (response?.isSuccess && response.data) return response;
+    debug('request refused: %s, trying again in %dms', describeApiError(response), delay);
+    await sleep(delay);
+    response = await send();
+  }
+  return response;
 }
