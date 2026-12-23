@@ -1,7 +1,7 @@
 import moment, { type Moment } from 'moment';
 import { type Page } from 'puppeteer';
 import { ScraperProgressTypes } from '../../definitions';
-import { interceptionPriorities, maskHeadlessUserAgent } from '../../helpers/browser';
+import { interceptionPriorities, maskBrowserAutomation } from '../../helpers/browser';
 import getAllMonthMoments from '../../helpers/dates';
 import { getDebug } from '../../helpers/debug';
 import { fetchPostWithinPage } from '../../helpers/fetch';
@@ -204,10 +204,7 @@ class IsracardGroupScraper extends BaseScraperWithBrowser<ScraperSpecificCredent
       }
     });
 
-    await maskHeadlessUserAgent(this.page);
-    await this.page.evaluateOnNewDocument(() => {
-      Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
-    });
+    await maskBrowserAutomation(this.page);
 
     // The base scraper disables the page cache, but Isracard's bot protection answers 403 to the login
     // page when the cache is disabled.
