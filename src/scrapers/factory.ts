@@ -1,6 +1,7 @@
 import { assertNever } from '../assertNever';
 import { CompanyTypes } from '../definitions';
 import AmexScraper from './amex';
+import BankJerusalemScraper from './bank-jerusalem';
 import BehatsdaaScraper from './behatsdaa';
 import BeinleumiScraper from './beinleumi';
 import BeyahadBishvilhaScraper from './beyahad-bishvilha';
@@ -64,6 +65,8 @@ export default function createScraper(options: ScraperOptions): Scraper<ScraperC
       return new HvrScraper(options);
     case CompanyTypes.excellence:
       return new ExcellenceScraper(options);
+    case CompanyTypes.bankJerusalem:
+      return new BankJerusalemScraper(options);
     default:
       return assertNever(options.companyId, `unknown company id ${options.companyId}`);
   }

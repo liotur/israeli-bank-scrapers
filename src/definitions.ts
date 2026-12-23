@@ -23,6 +23,7 @@ export enum CompanyTypes {
   pagi = 'pagi',
   hvr = 'hvr',
   excellence = 'excellence',
+  bankJerusalem = 'bankJerusalem',
 }
 
 export const SCRAPERS = {
@@ -104,6 +105,10 @@ export const SCRAPERS = {
   },
   [CompanyTypes.excellence]: {
     name: 'Excellence',
+    loginFields: ['username', PASSWORD_FIELD],
+  },
+  [CompanyTypes.bankJerusalem]: {
+    name: 'Bank of Jerusalem',
     loginFields: ['username', PASSWORD_FIELD],
   },
 };

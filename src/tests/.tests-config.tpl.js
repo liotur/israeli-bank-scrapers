@@ -33,6 +33,7 @@ module.exports = {
     // oneZero: { email: '', password: '', otpCode: '', otpToken: null },
     // pagi: { username: '', password: ''},
     // hvr: { id: '', password: '' },
+    // bankJerusalem: { username: '', password: ''},
   },
   companyAPI: {
     // enable companyAPI to execute tests against the real companies api
