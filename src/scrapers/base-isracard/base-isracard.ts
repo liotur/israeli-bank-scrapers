@@ -209,6 +209,10 @@ class IsracardGroupScraper extends BaseScraperWithBrowser<ScraperSpecificCredent
       Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
     });
 
+    // The base scraper disables the page cache, but Isracard's bot protection answers 403 to the login
+    // page when the cache is disabled.
+    await this.page.setCacheEnabled(true);
+
     await this.navigateTo(`${this.loginBaseUrl}/personalarea/Login`);
     await randomDelay(RATE_LIMIT.SLEEP_BETWEEN, RATE_LIMIT.SLEEP_BETWEEN + 500);
 
