@@ -329,6 +329,7 @@ export async function waitForPostLogin(page: Page) {
     waitUntilElementFound(page, '#validationMsg', true), // Old UI
     waitUntilElementFound(page, OTP_SEND_BUTTON, true), // One-time code: pick a phone
     waitUntilElementFound(page, OTP_CODE_INPUT, true), // One-time code: enter it
+    waitUntilElementFound(page, '#portal-exit-portal', true), // PortalNG shell, no #card-header or #account_num
   ]);
 }
 
