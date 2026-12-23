@@ -24,6 +24,7 @@ export enum CompanyTypes {
   hvr = 'hvr',
   excellence = 'excellence',
   bankJerusalem = 'bankJerusalem',
+  pepper = 'pepper',
 }
 
 export const SCRAPERS = {
@@ -110,6 +111,10 @@ export const SCRAPERS = {
   [CompanyTypes.bankJerusalem]: {
     name: 'Bank of Jerusalem',
     loginFields: ['username', PASSWORD_FIELD],
+  },
+  [CompanyTypes.pepper]: {
+    name: 'Pepper',
+    loginFields: ['phoneNumber', PASSWORD_FIELD, 'otpCodeRetriever', 'otpLongTermToken'],
   },
 };
 

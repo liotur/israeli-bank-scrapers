@@ -19,6 +19,7 @@ import MizrahiScraper from './mizrahi';
 import OneZeroScraper from './one-zero';
 import OtsarHahayalScraper from './otsar-hahayal';
 import PagiScraper from './pagi';
+import PepperScraper from './pepper';
 import UnionBankScraper from './union-bank';
 import VisaCalScraper from './visa-cal';
 import YahavScraper from './yahav';
@@ -67,6 +68,8 @@ export default function createScraper(options: ScraperOptions): Scraper<ScraperC
       return new ExcellenceScraper(options);
     case CompanyTypes.bankJerusalem:
       return new BankJerusalemScraper(options);
+    case CompanyTypes.pepper:
+      return new PepperScraper(options);
     default:
       return assertNever(options.companyId, `unknown company id ${options.companyId}`);
   }
