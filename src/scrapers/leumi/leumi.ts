@@ -5,7 +5,6 @@ import { getDebug, maskIdentifier } from '../../helpers/debug';
 import { clickButton, fillInput, pageEvalAll, waitUntilElementFound } from '../../helpers/elements-interactions';
 import { fetchGetWithinPage } from '../../helpers/fetch';
 import { getRawTransaction } from '../../helpers/transactions';
-import { waitForNavigation } from '../../helpers/navigation';
 import { TransactionStatuses, TransactionTypes, type Transaction, type TransactionsAccount } from '../../transactions';
 import { BaseScraperWithBrowser, LoginResults, type LoginOptions } from '../base-scraper-with-browser';
 import { type ScraperOptions, type ScraperScrapingResult } from '../interface';
@@ -365,11 +364,11 @@ async function fetchSavingsAccounts(
   return allSavingsAccounts;
 }
 
-async function navigateToLogin(page: Page): Promise<void> {
-  debug('navigating directly to login page');
-  await page.goto(LOGIN_URL);
-  debug('waiting for page to be loaded (networkidle2)');
-  await waitForNavigation(page, { waitUntil: 'networkidle2' });
+/** login() has already opened the logon page, which redirects a few times before its form is ready. */
+export async function waitForLoginForm(page: Page): Promise<void> {
+  await page
+    .waitForNetworkIdle({ idleTime: 1000, concurrency: 2, timeout: 5000 })
+    .catch(() => debug('the logon page keeps some requests open, going on to its form'));
   debug('waiting for components of login to enter credentials');
   await Promise.all([
     waitUntilElementFound(page, 'input[placeholder="שם משתמש"]', true),
@@ -407,7 +406,7 @@ class LeumiScraper extends BaseScraperWithBrowser<ScraperSpecificCredentials> {
       loginUrl: LOGIN_URL,
       fields: createLoginFields(credentials),
       submitButtonSelector: "button[type='submit']",
-      checkReadiness: async () => navigateToLogin(this.page),
+      checkReadiness: async () => waitForLoginForm(this.page),
       postAction: async () => waitForPostLogin(this.page),
       possibleResults: getPossibleLoginResults(),
     };

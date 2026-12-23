@@ -1,5 +1,5 @@
 import { type Page } from 'puppeteer';
-import { openTransactionsPage } from './leumi';
+import { openTransactionsPage, waitForLoginForm } from './leumi';
 
 const HOME_URL = 'https://hb2.bankleumi.co.il/eBanking/SO/SPA.aspx#/hpsummary';
 
@@ -80,5 +80,20 @@ describe('openTransactionsPage', () => {
     expect((error as Error).message).toContain('the site stayed on /eBanking/SO/SPA.aspx#/hpsummary');
     expect(((error as Error).cause as Error).message).toBe('net::ERR_CONNECTION_RESET');
     expect(scraper.navigateTo).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('waitForLoginForm', () => {
+  test('waits for the form that is already loading, without asking for another navigation', async () => {
+    const page = {
+      waitForNetworkIdle: jest.fn(() => Promise.reject(new Error('still busy'))),
+      waitForSelector: jest.fn(() => Promise.resolve()),
+      waitForNavigation: jest.fn(),
+      goto: jest.fn(),
+    };
+    await waitForLoginForm(page as unknown as Page);
+    expect(page.waitForSelector).toHaveBeenCalledTimes(3);
+    expect(page.waitForNavigation).not.toHaveBeenCalled();
+    expect(page.goto).not.toHaveBeenCalled();
   });
 });
