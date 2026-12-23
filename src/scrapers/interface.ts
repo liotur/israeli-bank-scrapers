@@ -11,6 +11,7 @@ export type ScraperCredentials =
   | { username: string; password: string }
   | { username: string; password: string; otpCodeRetriever?: () => Promise<string>; otpPhoneLastDigits?: string }
   | { id: string; password: string }
+  | { id: string; last4Digits: string; otpCodeRetriever: () => Promise<string> }
   | { id: string; password: string; num: string }
   | { id: string; password: string; card6Digits: string }
   | { username: string; nationalID: string; password: string }
